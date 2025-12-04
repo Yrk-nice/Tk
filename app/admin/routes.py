@@ -4,6 +4,8 @@ from app.admin import bp
 from app.models import db, User, Role, SystemSetting
 from functools import wraps
 
+from tools.baidu_scraper import fetch_baidu_news
+
 def admin_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -85,3 +87,12 @@ def settings():
     return render_template('admin/settings.html', 
                            app_name=app_name.value if app_name else '',
                            app_logo=app_logo.value if app_logo else '')
+
+@bp.route('/search')
+@login_required
+def search():
+    keyword = request.args.get('keyword')
+    results = []
+    if keyword:
+        results = fetch_baidu_news(keyword)
+    return render_template('admin/search.html', keyword=keyword, results=results)

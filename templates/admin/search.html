@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="layui-card">
+    <div class="layui-card-header">舆情搜索</div>
+    <div class="layui-card-body">
+        <form class="layui-form" method="GET" action="{{ url_for('admin.search') }}">
+            <div class="layui-form-item">
+                <div class="layui-inline" style="width: 300px;">
+                    <input type="text" name="keyword" value="{{ keyword }}" required lay-verify="required" placeholder="请输入关键字" autocomplete="off" class="layui-input">
+                </div>
+                <div class="layui-inline">
+                    <button class="layui-btn" lay-submit lay-filter="search">搜索</button>
+                </div>
+            </div>
+        </form>
+        
+        {% if keyword %}
+            <hr>
+            <h3>“{{ keyword }}” 的搜索结果：</h3>
+            <br>
+            {% if results %}
+                <div class="layui-row layui-col-space15">
+                    {% for item in results %}
+                    <div class="layui-col-md12">
+                        <div class="layui-card" style="border: 1px solid #f2f2f2;">
+                            <div class="layui-card-header" style="font-weight: bold;">
+                                <a href="{{ item.original_url }}" target="_blank" style="color: #333;">{{ item.title }}</a>
+                            </div>
+                            <div class="layui-card-body">
+                                <div class="layui-row layui-col-space10">
+                                    {% if item.cover %}
+                                    <div class="layui-col-xs12 layui-col-sm3 layui-col-md2">
+                                        <img src="{{ item.cover }}" style="max-width: 100%; height: auto; border-radius: 4px;">
+                                    </div>
+                                    <div class="layui-col-xs12 layui-col-sm9 layui-col-md10">
+                                    {% else %}
+                                    <div class="layui-col-xs12">
+                                    {% endif %}
+                                        <p style="color: #666; margin-bottom: 10px;">{{ item.summary }}</p>
+                                        <p style="color: #999; font-size: 12px;">
+                                            <span class="layui-badge layui-bg-gray">{{ item.source }}</span>
+                                            <a href="{{ item.original_url }}" target="_blank" class="layui-btn layui-btn-xs layui-btn-primary" style="margin-left: 10px;">查看原文</a>
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="layui-elem-quote">未找到相关结果。</div>
+            {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<script>
+layui.use('form', function(){
+  var form = layui.form;
+});
+</script>
+{% endblock %}

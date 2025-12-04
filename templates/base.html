@@ -58,6 +58,9 @@
                     <li class="layui-nav-item {% if request.endpoint == 'main.index' %}layui-this{% endif %}">
                         <a href="{{ url_for('main.index') }}">仪表盘</a>
                     </li>
+                    <li class="layui-nav-item {% if request.endpoint == 'admin.search' %}layui-this{% endif %}">
+                        <a href="{{ url_for('admin.search') }}">舆情搜索</a>
+                    </li>
                     {% if current_user.is_admin %}
                     <li class="layui-nav-item {% if 'admin' in request.endpoint %}layui-nav-itemed{% endif %}">
                         <a href="javascript:;">系统管理</a>
