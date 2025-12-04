@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="layui-card">
+    <div class="layui-card-header">欢迎</div>
+    <div class="layui-card-body">
+        <h2>欢迎使用 {{ site_name }}</h2>
+        <p>你好，{{ current_user.username }}！您当前的登录身份是 <strong>{{ current_user.role.name }}</strong>。</p>
+        <hr>
+        {% if current_user.is_admin %}
+            <p>您拥有完全的管理权限。请使用侧边栏管理用户和系统设置。</p>
+        {% else %}
+            <p>您可以在此处查看报告和分析数据。</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
