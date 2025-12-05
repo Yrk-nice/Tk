@@ -37,7 +37,6 @@
                                     {% else %}
                                     <div class="layui-col-xs12">
                                     {% endif %}
-                                        <p style="color: #666; margin-bottom: 10px;">{{ item.summary }}</p>
                                         <p style="color: #999; font-size: 12px;">
                                             <span class="layui-badge layui-bg-gray">{{ item.source }}</span>
                                             <a href="{{ item.original_url }}" target="_blank" class="layui-btn layui-btn-xs layui-btn-primary" style="margin-left: 10px;">查看原文</a>
@@ -56,6 +55,9 @@
     </div>
 </div>
 
+{% endblock %}
+
+{% block scripts %}
 <script>
 layui.use('form', function(){
   var form = layui.form;

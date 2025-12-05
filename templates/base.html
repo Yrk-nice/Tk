@@ -61,6 +61,18 @@
                     <li class="layui-nav-item {% if request.endpoint == 'admin.search' %}layui-this{% endif %}">
                         <a href="{{ url_for('admin.search') }}">舆情搜索</a>
                     </li>
+                    <li class="layui-nav-item {% if request.endpoint == 'admin.collection' %}layui-this{% endif %}">
+                        <a href="{{ url_for('admin.collection') }}">数据采集管理</a>
+                    </li>
+                    <li class="layui-nav-item {% if request.endpoint == 'admin.rules' %}layui-this{% endif %}">
+                        <a href="{{ url_for('admin.rules') }}">采集规则库管理</a>
+                    </li>
+                    <li class="layui-nav-item {% if request.endpoint == 'admin.ai_engines' %}layui-this{% endif %}">
+                        <a href="{{ url_for('admin.ai_engines') }}">AI 引擎管理</a>
+                    </li>
+                    <li class="layui-nav-item {% if request.endpoint == 'admin.repository' %}layui-this{% endif %}">
+                        <a href="{{ url_for('admin.repository') }}">数据仓库管理</a>
+                    </li>
                     {% if current_user.is_admin %}
                     <li class="layui-nav-item {% if 'admin' in request.endpoint %}layui-nav-itemed{% endif %}">
                         <a href="javascript:;">系统管理</a>

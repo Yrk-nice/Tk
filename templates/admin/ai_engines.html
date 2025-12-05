@@ -1,0 +1,301 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="layui-card">
+    <div class="layui-card-header">
+        <span>AI 引擎管理</span>
+        <button class="layui-btn layui-btn-normal layui-btn-sm" id="btn-add" style="float: right; margin-top: 5px;">
+            <i class="layui-icon layui-icon-add-1"></i> 新增引擎
+        </button>
+    </div>
+    <div class="layui-card-body" style="background-color: #f2f2f2; padding: 20px;">
+        <div class="layui-row layui-col-space20">
+            {% for engine in engines %}
+            <div class="layui-col-md3">
+                <div class="layui-card ai-card" style="cursor: pointer; transition: all 0.3s;">
+                    <div class="layui-card-header" style="border-bottom: 1px solid #eee;">
+                        <span class="layui-badge-dot {% if engine.is_active %}layui-bg-green{% else %}layui-bg-gray{% endif %}"></span>
+                        <span style="font-weight: bold; margin-left: 5px;">{{ engine.provider }}</span>
+                        <div style="float: right;">
+                            <i class="layui-icon layui-icon-dialogue btn-test" style="color: #5FB878; margin-right: 10px;" 
+                                data-id="{{ engine.id }}" 
+                                data-provider="{{ engine.provider }}"
+                                title="测试对话"></i>
+                            <i class="layui-icon layui-icon-edit btn-edit" style="color: #1E9FFF; margin-right: 10px;" 
+                                data-id="{{ engine.id }}"
+                                data-provider="{{ engine.provider }}"
+                                data-api_base_url="{{ engine.api_base_url }}"
+                                data-api_key="{{ engine.api_key }}"
+                                data-model_name="{{ engine.model_name }}"
+                                data-is_active="{{ engine.is_active }}"></i>
+                            <i class="layui-icon layui-icon-delete btn-delete" style="color: #FF5722;" data-id="{{ engine.id }}"></i>
+                        </div>
+                    </div>
+                    <div class="layui-card-body">
+                        <div style="margin-bottom: 10px;">
+                            <span class="layui-badge layui-bg-blue" style="margin-right: 5px;">模型</span>
+                            {{ engine.model_name }}
+                        </div>
+                        <div style="color: #999; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="{{ engine.api_base_url }}">
+                            <i class="layui-icon layui-icon-link"></i> {{ engine.api_base_url }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="layui-col-md12" style="text-align: center; padding: 50px;">
+                <i class="layui-icon layui-icon-face-surprised" style="font-size: 50px; color: #ccc;"></i>
+                <p style="color: #999; margin-top: 10px;">暂无 AI 引擎，请点击右上角添加</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Edit/Add Modal -->
+<div id="engine-modal" style="display: none; padding: 20px;">
+    <form class="layui-form" lay-filter="engine-form">
+        <input type="hidden" name="id">
+        <div class="layui-form-item">
+            <label class="layui-form-label">服务商</label>
+            <div class="layui-input-block">
+                <input type="text" name="provider" required lay-verify="required" placeholder="例如：OpenAI, DeepSeek" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">API URL</label>
+            <div class="layui-input-block">
+                <input type="text" name="api_base_url" required lay-verify="required" placeholder="例如：https://api.openai.com/v1" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">API Key</label>
+            <div class="layui-input-block">
+                <input type="password" name="api_key" required lay-verify="required" placeholder="请输入 API Key" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">模型名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="model_name" required lay-verify="required" placeholder="例如：gpt-4, deepseek-chat" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">是否启用</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="is_active" lay-skin="switch" lay-text="开启|关闭" checked>
+            </div>
+        </div>
+    </form>
+</div>
+
+<!-- Chat Test Modal -->
+<div id="chat-modal" style="display: none; padding: 0;">
+    <div style="display: flex; flex-direction: column; height: 100%;">
+        <div id="chat-history" style="flex: 1; overflow-y: auto; padding: 15px; background-color: #f8f9fa;">
+            <!-- Chat messages will appear here -->
+            <div style="text-align: center; color: #999; margin-top: 20px;">
+                <i class="layui-icon layui-icon-dialogue" style="font-size: 30px;"></i>
+                <p>开始与 AI 对话进行测试</p>
+            </div>
+        </div>
+        <div style="padding: 15px; border-top: 1px solid #eee; background-color: #fff;">
+            <div class="layui-form-item" style="margin-bottom: 0;">
+                <div class="layui-input-group" style="width: 100%;">
+                    <input type="text" id="chat-input" placeholder="请输入测试消息..." class="layui-input" style="border-radius: 4px 0 0 4px;">
+                    <div class="layui-input-suffix">
+                        <button class="layui-btn layui-btn-normal" id="btn-send">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .ai-card:hover {
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        transform: translateY(-2px);
+    }
+    .chat-msg {
+        margin-bottom: 15px;
+        max-width: 80%;
+        padding: 10px 15px;
+        border-radius: 10px;
+        font-size: 14px;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+    .chat-msg-user {
+        background-color: #1E9FFF;
+        color: #fff;
+        margin-left: auto;
+        border-bottom-right-radius: 2px;
+    }
+    .chat-msg-ai {
+        background-color: #fff;
+        color: #333;
+        margin-right: auto;
+        border-bottom-left-radius: 2px;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+layui.use(['layer', 'form'], function(){
+    var layer = layui.layer;
+    var form = layui.form;
+    var $ = layui.$;
+    
+    var currentEngineId = null;
+    
+    // Add Engine
+    $('#btn-add').click(function(){
+        form.val('engine-form', {
+            'id': '',
+            'provider': '',
+            'api_base_url': '',
+            'api_key': '',
+            'model_name': '',
+            'is_active': true
+        });
+        
+        openModal('新增 AI 引擎');
+    });
+    
+    // Edit Engine
+    $('.btn-edit').click(function(e){
+        e.stopPropagation(); // Prevent card click if needed
+        var data = $(this).data();
+        
+        form.val('engine-form', {
+            'id': data.id,
+            'provider': data.provider,
+            'api_base_url': data.api_base_url,
+            'api_key': data.api_key,
+            'model_name': data.model_name,
+            'is_active': data.is_active === 'True' || data.is_active === true
+        });
+        
+        openModal('编辑 AI 引擎');
+    });
+    
+    function openModal(title) {
+        layer.open({
+            type: 1,
+            title: title,
+            area: ['500px', '450px'],
+            content: $('#engine-modal'),
+            btn: ['保存', '取消'],
+            yes: function(index, layero){
+                var formData = form.val('engine-form');
+                // Handle checkbox
+                if(!formData.is_active) formData.is_active = 'off';
+                
+                $.post("{{ url_for('admin.save_ai_engine') }}", formData, function(res){
+                    if(res.success){
+                        layer.msg('保存成功', {icon: 1, time: 1000}, function(){
+                            location.reload();
+                        });
+                        layer.close(index);
+                    } else {
+                        layer.msg('保存失败: ' + res.message, {icon: 2});
+                    }
+                });
+            }
+        });
+    }
+    
+    // Test Chat
+    $('.btn-test').click(function(e){
+        e.stopPropagation();
+        var id = $(this).data('id');
+        var provider = $(this).data('provider');
+        currentEngineId = id;
+        
+        // Reset chat
+        $('#chat-history').html(`
+            <div style="text-align: center; color: #999; margin-top: 20px;">
+                <i class="layui-icon layui-icon-dialogue" style="font-size: 30px;"></i>
+                <p>开始与 ${provider} 进行对话测试</p>
+            </div>
+        `);
+        $('#chat-input').val('');
+        
+        layer.open({
+            type: 1,
+            title: '模型测试 - ' + provider,
+            area: ['500px', '600px'],
+            content: $('#chat-modal'),
+            shadeClose: false,
+            resize: false,
+            success: function(layero, index){
+                $('#chat-input').focus();
+            }
+        });
+    });
+    
+    // Send Message
+    function sendMessage() {
+        var msg = $('#chat-input').val().trim();
+        if(!msg || !currentEngineId) return;
+        
+        // Append User Message
+        $('#chat-history').append(`<div class="chat-msg chat-msg-user">${msg}</div>`);
+        $('#chat-input').val('');
+        scrollToBottom();
+        
+        // Loading
+        var loadingId = layer.load(1);
+        
+        $.post("{{ url_for('admin.test_ai_chat') }}", {
+            id: currentEngineId,
+            message: msg
+        }, function(res){
+            layer.close(loadingId);
+            if(res.success){
+                $('#chat-history').append(`<div class="chat-msg chat-msg-ai">${res.reply}</div>`);
+            } else {
+                $('#chat-history').append(`<div class="chat-msg chat-msg-ai" style="color: red;">错误: ${res.message}</div>`);
+            }
+            scrollToBottom();
+        }).fail(function(){
+            layer.close(loadingId);
+            $('#chat-history').append(`<div class="chat-msg chat-msg-ai" style="color: red;">请求失败，请检查网络</div>`);
+            scrollToBottom();
+        });
+    }
+    
+    $('#btn-send').click(sendMessage);
+    
+    $('#chat-input').keypress(function(e){
+        if(e.which == 13) sendMessage();
+    });
+    
+    function scrollToBottom() {
+        var history = $('#chat-history');
+        history.scrollTop(history[0].scrollHeight);
+    }
+
+    // Delete Engine
+    $('.btn-delete').click(function(e){
+        e.stopPropagation();
+        var id = $(this).data('id');
+        layer.confirm('确定要删除这个 AI 引擎吗？', function(index){
+            $.post("{{ url_for('admin.delete_ai_engine', engine_id=0) }}".replace('0', id), function(res){
+                if(res.success){
+                    layer.msg('删除成功', {icon: 1, time: 1000}, function(){
+                        location.reload();
+                    });
+                } else {
+                    layer.msg('删除失败: ' + res.message, {icon: 2});
+                }
+            });
+            layer.close(index);
+        });
+    });
+});
+</script>
+{% endblock %}

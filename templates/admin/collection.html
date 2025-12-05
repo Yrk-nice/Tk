@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+
+{% block css %}
+<style>
+    .news-card { border: 1px solid #f2f2f2; margin-bottom: 15px; }
+    .news-card .layui-card-header { font-weight: bold; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .news-cover { width: 100%; height: 150px; object-fit: cover; background-color: #eee; }
+    .news-content { padding: 10px; }
+    .news-summary { height: 60px; overflow: hidden; color: #666; font-size: 12px; margin-bottom: 10px; }
+    .news-meta { color: #999; font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .collection-status { margin-left: 5px; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="layui-card">
+    <div class="layui-card-header">数据采集管理</div>
+    <div class="layui-card-body">
+        <!-- Search Area -->
+        <div class="layui-form layui-row layui-col-space10">
+            <div class="layui-col-md2">
+                <select id="source" lay-filter="source">
+                    <option value="baidu">百度新闻</option>
+                    <option value="xinhua">新华网四川</option>
+                </select>
+            </div>
+            <div class="layui-col-md4">
+                <input type="text" id="keyword" placeholder="请输入采集关键字或需求" class="layui-input" required>
+            </div>
+            <div class="layui-col-md2">
+                <select id="max-pages">
+                    <option value="1">采集1页</option>
+                    <option value="2">采集2页</option>
+                    <option value="3">采集3页</option>
+                    <option value="5">采集5页</option>
+                    <option value="10">采集10页</option>
+                </select>
+            </div>
+            <div class="layui-col-md2">
+                <button class="layui-btn" id="btn-collect">开始采集</button>
+            </div>
+            <div class="layui-col-md2" style="text-align: right;">
+                <button class="layui-btn layui-btn-normal" id="btn-save-all">批量保存</button>
+            </div>
+        </div>
+        <hr>
+        
+        <!-- Progress Area -->
+        <div id="progress-area" style="display: none; margin: 20px 0;">
+            <div class="layui-progress layui-progress-big" lay-showpercent="true" lay-filter="collect-progress">
+                <div class="layui-progress-bar layui-bg-blue" lay-percent="0%"></div>
+            </div>
+            <div style="text-align: center; margin-top: 5px; color: #666;" id="progress-text">正在初始化采集进程...</div>
+        </div>
+
+        <!-- Results Area (Showcase/Grid View) -->
+        <div id="results-area" class="layui-row layui-col-space15" style="margin-top: 20px;">
+            <!-- Dynamic Content Here -->
+            <div class="layui-elem-quote layui-text-center" id="empty-tip">
+                请在上输入关键字开始采集数据
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+layui.use(['layer', 'element', 'form'], function(){
+    var layer = layui.layer;
+    var element = layui.element;
+    var $ = layui.$;
+    
+    var collectedData = []; // Store collected data temporarily
+    
+    var form = layui.form;
+    
+    // Listen to source change
+    form.on('select(source)', function(data){
+        if(data.value === 'xinhua'){
+            $('#keyword').attr('disabled', true).addClass('layui-disabled').attr('placeholder', '新华网四川模式下无需关键字');
+            $('#max-pages').attr('disabled', true);
+            form.render('select'); // Re-render select to apply disabled style? Layui might need more work for select disable
+        } else {
+            $('#keyword').attr('disabled', false).removeClass('layui-disabled').attr('placeholder', '请输入采集关键字或需求');
+            $('#max-pages').attr('disabled', false);
+            form.render('select');
+        }
+    });
+
+    // Click Collection Button
+    $('#btn-collect').click(function(){
+        var source = $('#source').val();
+        var keyword = $('#keyword').val();
+        var maxPages = $('#max-pages').val();
+        
+        if(source === 'baidu' && !keyword){
+            layer.msg('请输入关键字');
+            return;
+        }
+
+        // Reset UI
+        $('#results-area').html('');
+        $('#progress-area').show();
+        element.progress('collect-progress', '10%');
+        $('#progress-text').text('正在连接数据源...');
+        
+        collectedData = []; // Reset data
+
+        // Start Scraping (Simulate Progress)
+        var progress = 10;
+        var timer = setInterval(function(){
+            progress += Math.random() * 5; // Slower progress for multi-page
+            if(progress > 90) progress = 90;
+            element.progress('collect-progress', progress.toFixed(0) + '%');
+            $('#progress-text').text('正在抓取数据，已完成 ' + progress.toFixed(0) + '%...');
+        }, 500);
+
+        // Send Request
+        $.ajax({
+            url: "{{ url_for('admin.do_collect') }}",
+            type: 'POST',
+            data: {
+                source: source,
+                keyword: keyword,
+                max_pages: maxPages
+            },
+            success: function(res){
+                clearInterval(timer);
+                element.progress('collect-progress', '100%');
+                $('#progress-text').text('采集完成，共找到 ' + res.data.length + ' 条数据');
+                
+                setTimeout(function(){
+                    $('#progress-area').hide();
+                    renderResults(res.data);
+                }, 1000);
+            },
+            error: function(){
+                clearInterval(timer);
+                layer.msg('采集失败，请重试');
+                $('#progress-area').hide();
+            }
+        });
+    });
+
+    // Render Results
+    function renderResults(data) {
+        if(!data || data.length === 0){
+            $('#results-area').html('<div class="layui-elem-quote">未找到相关数据</div>');
+            return;
+        }
+        
+        collectedData = data; // Store for later use
+        
+        var html = '';
+        $.each(data, function(index, item){
+            var cover = item.cover ? item.cover : '/static/layui/images/face/0.gif'; // Placeholder if no cover
+            // If cover is empty string, use a default placeholder div or image
+            var imgHtml = item.cover ? '<img src="'+item.cover+'" class="news-cover">' : '<div class="news-cover" style="display:flex;align-items:center;justify-content:center;color:#ccc;">无封面</div>';
+            
+            html += `
+            <div class="layui-col-md3 layui-col-sm6">
+                <div class="layui-card news-card" data-index="${index}">
+                    <div class="layui-card-header" title="${item.title}">
+                        <input type="checkbox" class="select-item" data-index="${index}" style="vertical-align: middle; margin-right: 5px;">
+                        ${item.title}
+                    </div>
+                    <div class="layui-card-body news-content">
+                        ${imgHtml}
+                        <div class="news-meta" style="margin-top: 10px;">
+                            <span>${item.source}</span>
+                            <a href="${item.original_url}" target="_blank" style="color: #01AAED;">原文</a>
+                        </div>
+                        <hr>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <div class="layui-btn-group">
+                                <button class="layui-btn layui-btn-xs layui-btn-warm btn-deep-collect" data-index="${index}">深度采集</button>
+                                <button class="layui-btn layui-btn-xs layui-btn-normal btn-view-content layui-btn-disabled" data-index="${index}">预览内容</button>
+                            </div>
+                            <span class="layui-badge layui-bg-gray status-badge" id="status-${index}">未采集</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+        });
+        $('#results-area').html(html);
+    }
+
+    // Deep Collection Button
+    $(document).on('click', '.btn-deep-collect', function(){
+        var index = $(this).data('index');
+        var item = collectedData[index];
+        var btn = $(this);
+        
+        if(!item.original_url){
+            layer.msg('无原始链接，无法深度采集');
+            return;
+        }
+
+        btn.addClass('layui-btn-disabled').text('采集中...');
+        
+        $.ajax({
+            url: "{{ url_for('admin.do_deep_collect') }}",
+            type: 'POST',
+            data: {url: item.original_url},
+            success: function(res){
+                if(res.success){
+                    item.content = res.content;
+                    item.is_deep_collected = true;
+                    $('#status-' + index).removeClass('layui-bg-gray').addClass('layui-bg-green').text('已采集');
+                    btn.text('重新采集').removeClass('layui-btn-disabled');
+                    
+                    // Enable Preview button
+                    btn.siblings('.btn-view-content').removeClass('layui-btn-disabled');
+                    
+                    layer.msg('深度采集成功');
+                } else {
+                    layer.msg('深度采集失败: ' + res.message);
+                    btn.text('深度采集').removeClass('layui-btn-disabled');
+                }
+            },
+            error: function(){
+                layer.msg('请求失败');
+                btn.text('深度采集').removeClass('layui-btn-disabled');
+            }
+        });
+    });
+
+    // View Content Button
+    $(document).on('click', '.btn-view-content', function(){
+        if($(this).hasClass('layui-btn-disabled')) return;
+        
+        var index = $(this).data('index');
+        var item = collectedData[index];
+        
+        // Format content for display (convert newlines to <br>)
+        var displayContent = item.content ? item.content.replace(/\n/g, '<br>') : '暂无内容';
+        
+        layer.open({
+            type: 1,
+            title: '内容预览 - ' + item.title,
+            area: ['800px', '600px'],
+            shadeClose: true,
+            content: '<div style="padding: 20px; font-size: 14px; line-height: 1.8; color: #333;">' + displayContent + '</div>'
+        });
+    });
+
+    // Save All Button
+    $('#btn-save-all').click(function(){
+        var selectedIndexes = [];
+        $('.select-item:checked').each(function(){
+            selectedIndexes.push($(this).data('index'));
+        });
+
+        if(selectedIndexes.length === 0){
+            layer.msg('请先选择要保存的数据');
+            return;
+        }
+
+        var itemsToSave = [];
+        $.each(selectedIndexes, function(i, index){
+            itemsToSave.push(collectedData[index]);
+        });
+
+        var loading = layer.load(1);
+        $.ajax({
+            url: "{{ url_for('admin.save_collection') }}",
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({items: itemsToSave}),
+            success: function(res){
+                layer.close(loading);
+                if(res.success){
+                    layer.alert('成功保存 ' + res.count + ' 条数据到数据库');
+                } else {
+                    layer.msg('保存失败: ' + res.message);
+                }
+            },
+            error: function(){
+                layer.close(loading);
+                layer.msg('请求失败');
+            }
+        });
+    });
+
+});
+</script>
+{% endblock %}
